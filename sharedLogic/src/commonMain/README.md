@@ -400,8 +400,8 @@ sequenceDiagram
   each, with labels and an order. `ContactRecord`, `Contact`, `ContactInput`, `ImportedContact` and `ParsedCard`
   each hold a single unlabelled `phone` and `email`, so:
   - `SourceSync` matches duplicates and calendar attendees on that one value, and `fillMissing` keeps the existing
-    value instead of adding the imported one (FR-067). Matching compares the stored text exactly, not by digits or
-    case-insensitively.
+    value instead of adding the imported one (FR-067). Email addresses already compare case-insensitively, but phone
+    numbers compare as exact text, not by digits.
   - `BusinessCardParser` returns only the first phone number and email address it finds (FR-026).
   - `ProfileViewModel` emits one `phone` and `email` and one "Phone" and "Email" fact, so there is nothing to choose
     between for the quick actions (FR-038).
