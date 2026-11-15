@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Project** | TheRealDex (working product name in design: **Kith**) |
+| **Product** | Rolokith (internal project name: TheRealDex) |
 | **Platform** | iOS (iPhone), Kotlin Multiplatform shared logic + SwiftUI app shell |
-| **Source design** | Claude Design document "Kith — iOS Personal CRM" (boards: Today, People, Contact profile, Log interaction, Groups & smart views) |
+| **Source design** | Claude Design document "Rolokith — iOS Personal CRM" (boards: Today, People, Contact profile, Log interaction, Groups & smart views) |
 | **Status** | Draft v0.1 |
 | **Date** | 2026-11-09 |
 
@@ -131,7 +131,7 @@ What the app does, independent of how it is presented. Screen layout, controls, 
 - **FR-003** Due date SHALL be computed as last interaction date + effective cadence.
 - **FR-004** Logging an interaction with a contact SHALL reset that contact's cadence (the new last-interaction date becomes the interaction's date).
 - **FR-005** The system SHALL describe due status in relative language: "N days overdue", "Due today", "Due tomorrow", "Due <weekday>".
-- **FR-006** The system SHALL deliver a local notification on a contact's reminder date *(inferred from "Kith will remind you on …")*.
+- **FR-006** The system SHALL deliver a local notification on a contact's reminder date *(inferred from "Rolokith will remind you on …")*.
 
 ### 4.2 Today
 - **FR-012** The keep-in-touch list SHALL contain the contacts that are due or overdue, and those due within the next few days, each with its due status and effective cadence.
@@ -229,7 +229,7 @@ How each screen presents the functional requirements in §4: layout, controls, g
 - **UI-042** **With**: the participants, with an **Add person** action.
 - **UI-044** **Note**: a multi-line field with a **Dictate note** button.
 - **UI-045** Detected mentions are shown (e.g. "Mentions: Ada Lindqvist"), as is a detected update offer ("new role detected").
-- **UI-046** **Next reminder** selector: **2 wks, 1 mo, 3 mo, Never**, with a confirmation line: "Kith will remind you on <date>." or "Reminders are off for <name>."
+- **UI-046** **Next reminder** selector: **2 wks, 1 mo, 3 mo, Never**, with a confirmation line: "Rolokith will remind you on <date>." or "Reminders are off for <name>."
 - **UI-047** **Add a follow-up**: the suggested follow-up text with an **Add** action.
 
 ### 5.5 Groups tab
@@ -315,13 +315,12 @@ How each screen presents the functional requirements in §4: layout, controls, g
 
 ## 9. Open questions
 
-1. Product name: "Kith" (design) vs. "TheRealDex" (repo)?
-2. Contact in multiple groups with different cadences: which cadence wins?
-3. Does marking done from Today log a silent interaction, or open the Log sheet?
-4. Is snooze duration configurable, or fixed at 1 week?
-5. Which "Due" window does Today show (overdue + next N days)?
-6. LinkedIn integration: the public API is heavily restricted, so which mechanism should we use (official API, data export import, manual)?
-7. Is iCloud sync or backup in scope for v1?
-8. Should follow-ups become reminders/tasks with due dates, and where do they appear?
-9. Retention of source-imported data after disconnecting a source.
-10. iPad support for v1?
+1. Contact in multiple groups with different cadences: which cadence wins?
+2. Does marking done from Today log a silent interaction, or open the Log sheet?
+3. Is snooze duration configurable, or fixed at 1 week?
+4. Which "Due" window does Today show (overdue + next N days)?
+5. LinkedIn integration: the public API is heavily restricted, so which mechanism should we use (official API, data export import, manual)?
+6. Is iCloud sync or backup in scope for v1?
+7. Should follow-ups become reminders/tasks with due dates, and where do they appear?
+8. Retention of source-imported data after disconnecting a source.
+9. iPad support for v1?

@@ -9,7 +9,7 @@ This is a Kotlin Multiplatform project targeting iOS.
 
 ### Architecture
 
-TheRealDex is a personal CRM for iPhone. Its requirements are in [docs/specs](docs/specs/app-base.md).
+TheRealDex is the internal project name for Rolokith, a personal CRM for iPhone. Users only ever see the name Rolokith. Its requirements are in [docs/specs](docs/specs/app-base.md).
 
 * **sharedLogic** (Kotlin): SQLDelight database (`src/commonMain/sqldelight`), repositories and source imports (`data`),
   pure rules such as cadence, note analysis and parsers (`domain`), and one view model per screen (`presentation`)

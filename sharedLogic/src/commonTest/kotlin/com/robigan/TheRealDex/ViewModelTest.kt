@@ -86,7 +86,7 @@ class ScreenModelTest {
         assertEquals("Priya: Head of Product at Tidewater", state.roleChange)
         assertEquals(listOf("Intro Priya → Ada Lindqvist"), state.suggestions)
         assertEquals("1 mo", state.nextOptions.single { it.isActive }.label)
-        assertEquals("You'll be reminded on Sun 6 Dec.", state.nextLine)
+        assertEquals("Rolokith will remind you on Sun 6 Dec.", state.nextLine)
 
         vm.addFollowUp(state.suggestions.single())
         vm.setRoleChangeAccepted(true)

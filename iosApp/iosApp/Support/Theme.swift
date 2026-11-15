@@ -28,7 +28,7 @@ extension Color {
     }
 }
 
-/// Design tokens from the Kith design (NFR-021, NFR-024).
+/// Design tokens from the Rolokith design (NFR-021, NFR-024).
 enum Palette {
     static let ink = Color.dynamic(0x111114, 0xFFFFFF)
     static let secondary = Color.dynamic(0x3A3A40, 0xAEAEB2)

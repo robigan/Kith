@@ -120,7 +120,7 @@ class LogInteractionViewModel(
             }
             return "Reminders are off for $who."
         }
-        return "You'll be reminded on ${DateText.short(reminder)}."
+        return "Rolokith will remind you on ${DateText.short(reminder)}."
     }
 
     private companion object {
