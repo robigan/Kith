@@ -14,14 +14,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import org.koin.core.annotation.InjectedParam
 
 /**
  * Log interaction sheet (FR-040…FR-048). Opened for one or more contacts, or to complete an imported meeting
  * ([interactionId]) from a "Needs a note" card.
  */
 class LogInteractionViewModel(
-    contactIds: List<String>,
-    private val interactionId: String?,
+    @InjectedParam contactIds: List<String>,
+    @InjectedParam private val interactionId: String?,
     private val repository: DexRepository,
     dates: DateProvider,
 ) : ViewModel() {

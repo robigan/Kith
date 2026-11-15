@@ -1,5 +1,6 @@
 package com.robigan.TheRealDex.di
 
+import app.cash.sqldelight.db.SqlDriver
 import com.robigan.TheRealDex.data.DexRepository
 import com.robigan.TheRealDex.data.SampleData
 import com.robigan.TheRealDex.data.SourceSync
@@ -16,39 +17,38 @@ import com.robigan.TheRealDex.presentation.ProfileViewModel
 import com.robigan.TheRealDex.presentation.SmartViewViewModel
 import com.robigan.TheRealDex.presentation.TodayViewModel
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import org.koin.plugin.module.dsl.create
+import org.koin.plugin.module.dsl.factory
+import org.koin.plugin.module.dsl.single
 
 /** Provides the SqlDriver for the platform. */
 expect val platformModule: Module
 
+fun buildDatabase(driver: SqlDriver): DexDatabase = DexDatabase(driver)
+
 val dataModule = module {
-    single { DexDatabase(get()) }
-    singleOf(::SystemDateProvider) bind DateProvider::class
-    single { DexRepository(get(), get()) }
-    single { SourceSync(get(), get()) }
-    singleOf(::SampleData)
+    single { create(::buildDatabase) }
+    single<SystemDateProvider>() bind DateProvider::class
+    single<DexRepository>()
+    single<SourceSync>()
+    single<SampleData>()
 }
 
+/** View models are factories: each screen gets its own. Ids come from `parametersOf` (see [Dex]). */
 val viewModelModule = module {
-    factoryOf(::AppViewModel)
-    factoryOf(::TodayViewModel)
-    factoryOf(::PeopleViewModel)
-    factoryOf(::GroupsViewModel)
-    factoryOf(::ContactEditorViewModel)
-    factory { (contactId: String) -> ProfileViewModel(contactId, get(), get()) }
-    factory { (contactIds: List<String>, interactionId: String?) ->
-        LogInteractionViewModel(
-            contactIds,
-            interactionId,
-            get(),
-            get()
-        )
-    }
-    factory { (groupId: String) -> GroupDetailViewModel(groupId, get(), get()) }
-    factory { (viewId: String) -> SmartViewViewModel(viewId, get(), get()) }
+    factory<AppViewModel>()
+    factory<TodayViewModel>()
+    factory<PeopleViewModel>()
+    factory<GroupsViewModel>()
+    factory<ContactEditorViewModel>()
+    factory<ProfileViewModel>()
+    factory<LogInteractionViewModel>()
+    factory<GroupDetailViewModel>()
+    factory<SmartViewViewModel>()
 }
 
-fun appModules(): List<Module> = listOf(platformModule, dataModule, viewModelModule)
+val appModule = module {
+    includes(platformModule, dataModule, viewModelModule)
+}

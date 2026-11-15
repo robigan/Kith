@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.skie)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.koinCompiler)
 }
 
 kotlin {
@@ -26,7 +27,9 @@ kotlin {
             implementation(libs.sqldelight.nativeDriver)
         }
         commonMain.dependencies {
+            implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
+            implementation(libs.koin.annotations)
             implementation(libs.sqldelight.coroutines)
             implementation(libs.kotlinx.coroutines.core)
             api(libs.kotlinx.datetime)

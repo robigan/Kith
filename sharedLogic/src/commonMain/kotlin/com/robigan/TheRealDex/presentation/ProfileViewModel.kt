@@ -15,10 +15,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import org.koin.core.annotation.InjectedParam
 
 /** Contact profile (FR-030…FR-037). */
 class ProfileViewModel(
-    private val contactId: String,
+    @InjectedParam private val contactId: String,
     private val repository: DexRepository,
     private val dates: DateProvider,
 ) : ViewModel() {

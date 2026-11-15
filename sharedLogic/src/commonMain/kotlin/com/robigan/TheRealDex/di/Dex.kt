@@ -24,7 +24,7 @@ object Dex : KoinComponent {
 
     fun start() {
         if (started) return
-        startKoin { modules(appModules()) }
+        startKoin { modules(appModule) }
         started = true
     }
 

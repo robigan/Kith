@@ -9,6 +9,7 @@ import com.robigan.TheRealDex.model.Cadence
 import com.robigan.TheRealDex.model.SourceProvider
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import org.koin.core.annotation.InjectedParam
 
 /** Groups tab: groups, smart views and sources (FR-050…FR-055). */
 class GroupsViewModel(private val repository: DexRepository, private val dates: DateProvider) : ViewModel() {
@@ -65,7 +66,7 @@ class GroupsViewModel(private val repository: DexRepository, private val dates: 
 
 /** A group's members and settings. */
 class GroupDetailViewModel(
-    private val groupId: String,
+    @InjectedParam private val groupId: String,
     private val repository: DexRepository,
     dates: DateProvider,
 ) : ViewModel() {
@@ -90,7 +91,7 @@ class GroupDetailViewModel(
 
 /** The people a smart view currently matches. */
 class SmartViewViewModel(
-    private val viewId: String,
+    @InjectedParam private val viewId: String,
     private val repository: DexRepository,
     dates: DateProvider,
 ) : ViewModel() {
