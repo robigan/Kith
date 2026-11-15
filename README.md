@@ -19,6 +19,11 @@ TheRealDex is a personal CRM for iPhone. Its requirements are in [docs/specs](do
 * **iosApp** (SwiftUI): the screens, plus device integrations in `Services/` (Contacts, EventKit, speech, notifications)
   that hand plain values to the shared `SourceSync`.
 
+Each component documents its own architecture, with diagrams: [iosApp](iosApp/README.md),
+[sharedLogic](sharedLogic/README.md) and its source sets ([commonMain](sharedLogic/src/commonMain/README.md),
+[iosMain](sharedLogic/src/iosMain/README.md), [commonTest](sharedLogic/src/commonTest/README.md),
+[iosTest](sharedLogic/src/iosTest/README.md)).
+
 Debug builds accept `-seedSampleData YES` (loads the design's sample people) and `-initialTab people|groups` as launch arguments.
 
 ### Running the apps
