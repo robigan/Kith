@@ -244,7 +244,7 @@ private struct QuickAction: View {
                 Text(title).font(.caption.weight(.semibold))
             }
             .frame(maxWidth: .infinity, minHeight: 64)
-            .foregroundStyle(prominent ? Color.white : Palette.accent)
+            .foregroundStyle(prominent ? Palette.onFill : Palette.accent)
             .background(prominent ? Palette.accent : Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.pressable)

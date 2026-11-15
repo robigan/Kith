@@ -59,7 +59,7 @@ struct RootView: View {
 extension View {
     /// Sheets are frosted glass, or solid under Reduce Transparency (NFR-011).
     func sheetBackground(reduceTransparency: Bool) -> some View {
-        presentationBackground(reduceTransparency ? AnyShapeStyle(Palette.background) : AnyShapeStyle(.regularMaterial))
+        presentationBackground(reduceTransparency ? AnyShapeStyle(Palette.sheet) : AnyShapeStyle(.regularMaterial))
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(28)
     }

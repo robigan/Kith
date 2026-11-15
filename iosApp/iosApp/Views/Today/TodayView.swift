@@ -132,7 +132,7 @@ struct TodayView: View {
                 ZStack {
                     if row.isDone {
                         Circle().fill(Palette.success)
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Palette.onFill)
                     } else {
                         Circle().strokeBorder(Palette.ring, lineWidth: 2)
                     }

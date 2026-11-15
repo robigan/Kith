@@ -83,7 +83,7 @@ struct LogInteractionView: View {
                         .font(.subheadline)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 40)
-                        .foregroundStyle(type == state.type ? Color.white : Palette.ink)
+                        .foregroundStyle(type == state.type ? Palette.onFill : Palette.ink)
                         .background(type == state.type ? Palette.accent : Palette.card, in: Capsule())
                     }
                     .buttonStyle(.pressable)
