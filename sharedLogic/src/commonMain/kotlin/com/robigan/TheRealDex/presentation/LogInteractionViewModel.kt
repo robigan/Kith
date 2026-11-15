@@ -17,7 +17,7 @@ import kotlinx.datetime.plus
 import org.koin.core.annotation.InjectedParam
 
 /**
- * Log interaction sheet (FR-040…FR-048). Opened for one or more contacts, or to complete an imported meeting
+ * Log interaction sheet (FR-041…FR-048, UI-040…UI-047). Opened for one or more contacts, or to complete an imported meeting
  * ([interactionId]) from a "Needs a note" card.
  */
 class LogInteractionViewModel(

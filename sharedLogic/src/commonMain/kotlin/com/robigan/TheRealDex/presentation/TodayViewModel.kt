@@ -21,7 +21,7 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** Today tab (FR-010…FR-019). */
+/** Today tab (FR-012…FR-019, UI-010…UI-019). */
 class TodayViewModel(private val repository: DexRepository, private val dates: DateProvider) : ViewModel() {
     private class Done(val receipt: DoneReceipt, val row: KeepInTouchRow, val due: LocalDate)
 
@@ -45,7 +45,7 @@ class TodayViewModel(private val repository: DexRepository, private val dates: D
         if (contactId in done.value) undo(contactId) else markDone(contactId)
     }
 
-    /** Swipe right (FR-015). */
+    /** Swipe right (FR-014, UI-015). */
     fun markDone(contactId: String) {
         val (row, due) = openRows[contactId] ?: return
         val summary = snapshot.byId[contactId] ?: return
@@ -70,7 +70,7 @@ class TodayViewModel(private val repository: DexRepository, private val dates: D
         }
     }
 
-    /** Swipe left: snooze one week (FR-015). */
+    /** Swipe left: snooze one week (FR-015, UI-015). */
     fun snooze(contactId: String) {
         val due = openRows[contactId]?.second ?: return
         launch { repository.snooze(contactId, due.toEpochDays()) }

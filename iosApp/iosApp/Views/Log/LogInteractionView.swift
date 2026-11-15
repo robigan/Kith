@@ -1,7 +1,7 @@
 import SwiftUI
 import SharedLogic
 
-/// Log interaction sheet (FR-040…FR-048).
+/// Log interaction sheet (UI-040…UI-047).
 struct LogInteractionView: View {
     @State private var screen: Screen<LogInteractionViewModel, LogState>
     @State private var note = ""

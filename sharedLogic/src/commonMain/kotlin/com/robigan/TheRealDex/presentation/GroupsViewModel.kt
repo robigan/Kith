@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import org.koin.core.annotation.InjectedParam
 
-/** Groups tab: groups, smart views and sources (FR-050…FR-055). */
+/** Groups tab: groups, smart views and sources (FR-052…FR-055, UI-050…UI-055). */
 class GroupsViewModel(private val repository: DexRepository, private val dates: DateProvider) : ViewModel() {
 
     val state: StateFlow<GroupsState> = combine(repository.snapshot(), dates.todayFlow()) { snap, today ->

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 
-/** People tab (FR-020…FR-025); also backs the person pickers. */
+/** People tab (FR-021…FR-024, UI-020…UI-025); also backs the person pickers. */
 class PeopleViewModel(private val repository: DexRepository, private val dates: DateProvider) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow(PeopleFilter.ALL)

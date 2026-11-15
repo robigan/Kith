@@ -1,7 +1,7 @@
 import SwiftUI
 import SharedLogic
 
-/// People tab (FR-020…FR-026).
+/// People tab (UI-020…UI-025, FR-026).
 struct PeopleView: View {
     @State private var screen = Screen(Dex.shared.people()) { $0.state }
     @Environment(Router.self) private var router
@@ -81,7 +81,7 @@ struct PeopleView: View {
     }
 }
 
-/// A–Z index along the trailing edge; tap or drag to jump (FR-023).
+/// A–Z index along the trailing edge; tap or drag to jump (UI-023).
 private struct SectionIndex: View {
     let letters: [String]
     let jump: (String) -> Void

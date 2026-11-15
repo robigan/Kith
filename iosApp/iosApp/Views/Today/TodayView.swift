@@ -1,7 +1,7 @@
 import SwiftUI
 import SharedLogic
 
-/// Today tab (FR-010…FR-019).
+/// Today tab (UI-010…UI-019).
 struct TodayView: View {
     @State private var screen = Screen(Dex.shared.today()) { $0.state }
     @Environment(Router.self) private var router

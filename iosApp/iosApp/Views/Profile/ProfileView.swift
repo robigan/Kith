@@ -1,7 +1,7 @@
 import SwiftUI
 import SharedLogic
 
-/// Contact profile (FR-030…FR-037).
+/// Contact profile (UI-030…UI-037).
 struct ProfileView: View {
     @State private var screen: Screen<ProfileViewModel, ProfileState>
     @Environment(Router.self) private var router

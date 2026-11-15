@@ -2,7 +2,7 @@ import SwiftUI
 import SharedLogic
 import UniformTypeIdentifiers
 
-/// Groups tab: groups, smart views and sources (FR-050…FR-055).
+/// Groups tab: groups, smart views and sources (UI-050…UI-055).
 struct GroupsView: View {
     @State private var screen = Screen(Dex.shared.groups()) { $0.state }
     @State private var newGroup = false

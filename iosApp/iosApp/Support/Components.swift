@@ -94,7 +94,7 @@ struct ChipButton: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .foregroundStyle(isActive ? Color.white : Palette.ink)
+            .foregroundStyle(isActive ? Palette.onFill : Palette.ink)
             .background(isActive ? Palette.ink : Palette.card, in: Capsule())
         }
         .buttonStyle(.pressable)

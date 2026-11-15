@@ -17,7 +17,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import org.koin.core.annotation.InjectedParam
 
-/** Contact profile (FR-030…FR-037). */
+/** Contact profile (FR-031…FR-034, UI-030…UI-037). */
 class ProfileViewModel(
     @InjectedParam private val contactId: String,
     private val repository: DexRepository,
