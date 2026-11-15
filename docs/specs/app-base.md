@@ -87,8 +87,8 @@ The **Contact profile** opens by pushing it onto the navigation stack from any l
 | important dates | Additional named dates |
 | gift ideas | List of free-text items |
 | work history | Ordered list of employers with years |
-| phone numbers | Zero or more, in the user's order. Each has a label (mobile, home, work, other, or a custom label) and a number *(planned: multiple)* |
-| email addresses | Zero or more, in the user's order. Each has a label (home, work, other, or a custom label) and an address *(planned: multiple)* |
+| phone numbers | Zero or more, in the user's order. Each has a label (mobile, home, work, other, or a custom label) and a number |
+| email addresses | Zero or more, in the user's order. Each has a label (home, work, other, or a custom label) and an address |
 | tags | e.g. work, family |
 | starred | Boolean |
 | groups | Many-to-many with Group |
@@ -147,11 +147,11 @@ What the app does, independent of how it is presented. Screen layout, controls, 
 - **FR-022** The directory SHALL be filterable by **All, Due, Starred, Family, Work**, with a count for each filter. Exactly one filter is active at a time.
 - **FR-023** The directory SHALL be sorted alphabetically and sectioned by first letter, with names that don't start with a letter under "#".
 - **FR-024** Each contact SHALL have a directory subtitle (role/company, relationship, or a contextual hint like "Birthday Thursday") and a flag saying whether it is due.
-- **FR-026** **Scan business card** SHALL capture a card with the camera, extract name/role/company and every phone number and email address on the card via on-device OCR, and present a prefilled new-contact form *(behavior inferred; planned: more than one phone number or email address)*.
+- **FR-026** **Scan business card** SHALL capture a card with the camera, extract name/role/company and every phone number and email address on the card via on-device OCR, and present a prefilled new-contact form *(behavior inferred)*.
 
 ### 4.4 Contact profile
 - **FR-031** From a contact, the user SHALL be able to message, call or email them by handing off to the system apps, and to log an interaction with the contact preselected.
-- **FR-038** When a contact has more than one phone number (for message or call) or more than one email address (for email), the user SHALL choose which one to use. With exactly one, the system SHALL use it directly. With none, the action is unavailable. *(planned)*
+- **FR-038** When a contact has more than one phone number (for message or call) or more than one email address (for email), the user SHALL choose which one to use. With exactly one, the system SHALL use it directly. With none, the action is unavailable.
 - **FR-032** For each contact the system SHALL provide its effective cadence, its last interaction (type and date), its due status, and the days elapsed against the cadence length.
 - **FR-034** A contact's timeline SHALL list its interactions in reverse-chronological order, including imported emails and notes.
 
@@ -172,20 +172,20 @@ What the app does, independent of how it is presented. Screen layout, controls, 
 - **FR-055** The user SHALL be able to connect each source (iPhone Contacts, LinkedIn, Google Calendar, Gmail). The system SHALL track each source's connection state and last sync time.
 
 ### 4.7 Sources and signals
-- **FR-060** **iPhone Contacts**: import contacts with user permission, including every phone number and email address with its label. Keep them in sync. *(planned: more than one phone number or email address, labels)*
+- **FR-060** **iPhone Contacts**: import contacts with user permission, including every phone number and email address with its label. Keep them in sync.
 - **FR-061** **LinkedIn**: import connections and detect role/company changes, producing "New role" signals.
 - **FR-062** **Gmail**: associate email threads with contacts and show them in the timeline and source stats.
 - **FR-063** **Google Calendar**: associate events with contacts. Create "Needs a note" signals for past meetings with no logged interaction.
 - **FR-064** Signals SHALL also include upcoming birthdays (with gift ideas) and met-anniversaries (from "how we met" date).
 - **FR-065** The user SHALL be able to disconnect a source. *(inferred: whether imported data is retained after disconnect needs confirmation.)*
 - **FR-066** Data from multiple sources for the same person SHALL be merged into one contact, with duplicate detection *(inferred)*.
-- **FR-067** Duplicate detection and association (calendar attendees, email threads) SHALL match on any of a contact's phone numbers or email addresses. Merging SHALL keep every phone number and email address from each source, dropping duplicates: email addresses compare case-insensitively, and phone numbers compare by digits only, ignoring spaces and punctuation. *(planned)*
+- **FR-067** Duplicate detection and association (calendar attendees, email threads) SHALL match on any of a contact's phone numbers or email addresses. Merging SHALL keep every phone number and email address from each source, dropping duplicates: email addresses compare case-insensitively, and phone numbers compare by digits only, ignoring spaces and punctuation.
 
 ### 4.8 Contact management
 - **FR-070** Create, edit and delete contacts manually.
 - **FR-071** Star/unstar a contact.
 - **FR-072** Add/remove tags and group memberships.
-- **FR-073** Add, edit, relabel, reorder and remove a contact's phone numbers and email addresses. *(planned)*
+- **FR-073** Add, edit, relabel, reorder and remove a contact's phone numbers and email addresses.
 
 ---
 
@@ -218,10 +218,10 @@ How each screen presents the functional requirements in §4: layout, controls, g
 - **UI-032** **Keep in touch** card: shows the cadence ("Every month") with a **Change** action, the last interaction ("Last: coffee, 28 Sep"), the overdue/due status, and a progress meter of elapsed vs. cadence days (accessible label e.g. "42 of 30 days elapsed, 12 days overdue").
 - **UI-033** Segmented control with **Timeline** and **About**.
 - **UI-034** **Timeline**: each interaction shows a type badge (CAF, CALL, MAIL, EVT, NOTE), title, date and note.
-- **UI-035** **About**: labeled facts: How we met, Birthday, Family, Gift ideas, Work history, and each phone number and email address under its own label (e.g. "mobile", "work"). Tapping a phone number or email address SHALL start a call or email to it. *(planned: multiple, tap to call or email)*
+- **UI-035** **About**: labeled facts: How we met, Birthday, Family, Gift ideas, Work history, and each phone number and email address under its own label (e.g. "mobile", "work"). Tapping a phone number or email address SHALL start a call or email to it.
 - **UI-036** **Synced from** section listing contributing sources with stats (e.g. "Gmail · 14 threads", "Calendar · 6 events").
 - **UI-037** Navigation bar: back to People, **Star** toggle, **Edit** (opens the editable form for all contact fields).
-- **UI-038** When a quick action needs a choice (FR-038), it SHALL present a menu listing each phone number or email address with its label (e.g. "mobile · +44 7700 900123"). *(planned)*
+- **UI-038** When a quick action needs a choice (FR-038), it SHALL present a menu listing each phone number or email address with its label (e.g. "mobile · +44 7700 900123").
 
 ### 5.4 Log interaction sheet
 - **UI-040** Presented as a sheet with **Cancel** and **Save**. Save dismisses the sheet once the interaction is saved.
@@ -240,7 +240,7 @@ How each screen presents the functional requirements in §4: layout, controls, g
 - **UI-055** **Sources** section: each source shows its status ("Synced", "Synced · 2 h ago") or a **Connect** button when disconnected.
 
 ### 5.6 Add / Edit contact
-- **UI-073** Phone numbers and email addresses SHALL each appear as a list of rows with a label picker and a value field, an **Add phone** / **Add email** action, swipe or button to delete, and drag to reorder. *(planned)*
+- **UI-073** Phone numbers and email addresses SHALL each appear as a list of rows with a label picker and a value field, an **Add phone** / **Add email** action, swipe or button to delete, and drag to reorder.
 
 ---
 

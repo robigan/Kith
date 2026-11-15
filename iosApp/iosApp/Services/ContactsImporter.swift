@@ -33,12 +33,14 @@ enum ContactsImporter {
         try store.enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
             guard let name = CNContactFormatter.string(from: contact, style: .fullName), !name.isEmpty else { return }
             func nonEmpty(_ s: String) -> String? { s.isEmpty ? nil : s }
+            // "mobile", "iPhone", "work", or the user's own label, as the Contacts app shows it.
+            func label(_ raw: String?) -> String { raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "other" }
             result.append(
                 ImportedContact(
                     externalId: contact.identifier,
                     name: name,
-                    email: contact.emailAddresses.first.map { String($0.value) },
-                    phone: contact.phoneNumbers.first?.value.stringValue,
+                    phoneNumbers: contact.phoneNumbers.map { PhoneNumber(label: label($0.label), number: $0.value.stringValue) },
+                    emailAddresses: contact.emailAddresses.map { EmailAddress(label: label($0.label), address: String($0.value)) },
                     company: nonEmpty(contact.organizationName),
                     role: nonEmpty(contact.jobTitle),
                     birthdayMonth: Int32(contact.birthday?.month ?? 0),

@@ -13,8 +13,6 @@ CREATE TABLE ContactRecord (
     birthdayDay INTEGER,
     birthdayYear INTEGER,
     workHistory TEXT,
-    email TEXT,
-    phone TEXT,
     tint TEXT NOT NULL,
     starred INTEGER NOT NULL DEFAULT 0,
     cadence TEXT,
@@ -44,9 +42,30 @@ CREATE TABLE ImportantDateRecord (
     year INTEGER
 );
 
+-- A contact's phone numbers and email addresses, in the user's order. Labels are free text ("mobile", "work", or the
+-- user's own). digits is the number with everything but digits removed, used to match people across sources.
+CREATE TABLE PhoneNumberRecord (
+    contactId TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    number TEXT NOT NULL,
+    digits TEXT NOT NULL,
+    PRIMARY KEY (contactId, position)
+);
+
+CREATE TABLE EmailAddressRecord (
+    contactId TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    address TEXT NOT NULL,
+    PRIMARY KEY (contactId, position)
+);
+
 CREATE INDEX contact_name ON ContactRecord(name COLLATE NOCASE);
 CREATE INDEX gift_contact ON GiftIdeaRecord(contactId);
 CREATE INDEX date_contact ON ImportantDateRecord(contactId);
+CREATE INDEX phone_digits ON PhoneNumberRecord(digits);
+CREATE INDEX email_address ON EmailAddressRecord(address COLLATE NOCASE);
 
 selectAll:
 SELECT * FROM ContactRecord ORDER BY name COLLATE NOCASE;
@@ -55,10 +74,12 @@ selectById:
 SELECT * FROM ContactRecord WHERE id = ?;
 
 selectByEmail:
-SELECT * FROM ContactRecord WHERE lower(email) = lower(?) LIMIT 1;
+SELECT ContactRecord.* FROM ContactRecord JOIN EmailAddressRecord ON EmailAddressRecord.contactId = ContactRecord.id
+WHERE EmailAddressRecord.address = ? COLLATE NOCASE LIMIT 1;
 
-selectByPhone:
-SELECT * FROM ContactRecord WHERE phone = ? LIMIT 1;
+selectByPhoneDigits:
+SELECT ContactRecord.* FROM ContactRecord JOIN PhoneNumberRecord ON PhoneNumberRecord.contactId = ContactRecord.id
+WHERE PhoneNumberRecord.digits = ? LIMIT 1;
 
 selectByName:
 SELECT * FROM ContactRecord WHERE lower(name) = lower(?) LIMIT 1;
@@ -68,12 +89,12 @@ SELECT count(*) FROM ContactRecord;
 
 insert:
 INSERT INTO ContactRecord(id, name, role, company, location, relationship, howWeMet, metOn, family,
-    birthdayMonth, birthdayDay, birthdayYear, workHistory, email, phone, tint, starred, cadence, dueOverride, createdOn)
+    birthdayMonth, birthdayDay, birthdayYear, workHistory, tint, starred, cadence, dueOverride, createdOn)
 VALUES ?;
 
 update:
 UPDATE ContactRecord SET name = ?, role = ?, company = ?, location = ?, relationship = ?, howWeMet = ?, metOn = ?,
-    family = ?, birthdayMonth = ?, birthdayDay = ?, birthdayYear = ?, workHistory = ?, email = ?, phone = ?, cadence = ?
+    family = ?, birthdayMonth = ?, birthdayDay = ?, birthdayYear = ?, workHistory = ?, cadence = ?
 WHERE id = ?;
 
 updateRole:
@@ -129,3 +150,31 @@ INSERT INTO ImportantDateRecord(id, contactId, label, month, day, year) VALUES (
 
 deleteDates:
 DELETE FROM ImportantDateRecord WHERE contactId = ?;
+
+-- Phone numbers
+
+selectAllPhoneNumbers:
+SELECT * FROM PhoneNumberRecord ORDER BY contactId, position;
+
+selectPhoneNumbers:
+SELECT * FROM PhoneNumberRecord WHERE contactId = ? ORDER BY position;
+
+insertPhoneNumber:
+INSERT INTO PhoneNumberRecord(contactId, position, label, number, digits) VALUES (?, ?, ?, ?, ?);
+
+deletePhoneNumbers:
+DELETE FROM PhoneNumberRecord WHERE contactId = ?;
+
+-- Email addresses
+
+selectAllEmailAddresses:
+SELECT * FROM EmailAddressRecord ORDER BY contactId, position;
+
+selectEmailAddresses:
+SELECT * FROM EmailAddressRecord WHERE contactId = ? ORDER BY position;
+
+insertEmailAddress:
+INSERT INTO EmailAddressRecord(contactId, position, label, address) VALUES (?, ?, ?, ?);
+
+deleteEmailAddresses:
+DELETE FROM EmailAddressRecord WHERE contactId = ?;

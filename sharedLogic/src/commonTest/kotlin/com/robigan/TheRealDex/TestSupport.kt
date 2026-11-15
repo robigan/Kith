@@ -1,6 +1,8 @@
 package com.robigan.TheRealDex
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlSchema
 import com.robigan.TheRealDex.data.DexRepository
 import com.robigan.TheRealDex.data.SourceSync
 import com.robigan.TheRealDex.db.DexDatabase
@@ -9,7 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
-expect fun testDriver(): SqlDriver
+/** An in-memory database created with [schema]. */
+expect fun testDriver(schema: SqlSchema<QueryResult.Value<Unit>> = DexDatabase.Schema): SqlDriver
 
 class FixedDates(var date: LocalDate) : DateProvider {
     override fun today(): LocalDate = date

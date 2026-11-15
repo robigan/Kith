@@ -107,6 +107,26 @@ The schema is in `sqldelight/com/robigan/TheRealDex/db/`, one `.sq` file per are
 `DexDatabase` with one query class per file (`contactQueries`, `interactionQueries`, …). Dates are stored as epoch
 days and timestamps as epoch milliseconds. Enums are stored by name or code.
 
+### Migrations
+
+The `.sq` files always describe how to create the current schema in an empty database. Each schema change also
+needs a migration in `sqldelight/migrations/`, named after the version it upgrades from: `<n>.sqm` takes a version
+`n` database to version `n + 1`. The schema version is the number of migrations plus one, and `NativeSqliteDriver`
+runs any missing migrations, in a transaction, when the app opens the database. Migrations must not contain their
+own `BEGIN`/`END TRANSACTION`.
+
+`databases/1.db` is the schema of version 1, the first released version. `verifySqlDelightMigration` (part of
+`./gradlew check`) applies every migration to it and fails if the result differs from the `.sq` files, and
+`MigrationTest` runs the migrations over real rows. One `.db` file is enough: SQLDelight replays every migration
+for each `.db` file it finds, so further snapshots only add work. The project uses SQLDelight's SQLite 3.35
+dialect so that migrations can use `ALTER TABLE … DROP COLUMN`.
+
+To change the schema, edit the `.sq` files and add the next `migrations/<n>.sqm`.
+
+| Migration | Change |
+| --- | --- |
+| `1.sqm` | Moves each contact's single `phone` and `email` into `PhoneNumberRecord` and `EmailAddressRecord`, labelled "other" |
+
 There are no foreign key constraints. `DexRepository.deleteContact` removes a contact's rows from every table in
 one transaction, and deletes interactions that are left with no participants.
 
@@ -114,6 +134,8 @@ one transaction, and deletes interactions that are left with no participants.
 erDiagram
     ContactRecord ||--o{ ContactTagRecord : "tagged"
     ContactRecord ||--o{ GiftIdeaRecord : "gift ideas"
+    ContactRecord ||--o{ PhoneNumberRecord : "phone numbers"
+    ContactRecord ||--o{ EmailAddressRecord : "email addresses"
     ContactRecord ||--o{ ImportantDateRecord : "important dates"
     ContactRecord ||--o{ GroupMemberRecord : "member of"
     GroupRecord ||--o{ GroupMemberRecord : "has"
@@ -134,6 +156,19 @@ erDiagram
         TEXT cadence "own cadence, overrides groups"
         INTEGER dueOverride "set by snooze or Next reminder"
         INTEGER createdOn
+    }
+    PhoneNumberRecord {
+        TEXT contactId PK
+        INTEGER position PK "the user's order"
+        TEXT label "mobile, work, or the user's own"
+        TEXT number "as written"
+        TEXT digits "digits only, for matching"
+    }
+    EmailAddressRecord {
+        TEXT contactId PK
+        INTEGER position PK
+        TEXT label
+        TEXT address "matched ignoring case"
     }
     InteractionRecord {
         TEXT id PK
@@ -289,7 +324,7 @@ Stateless `object`s, called from the data and presentation layers.
 | `Occasions` | Next birthday or anniversary, including 29 February | `TodayViewModel`, `People` |
 | `DateText` | English date and "12 days overdue" style labels | view models, `People` |
 | `LinkedInCsv` | Parses LinkedIn's `Connections.csv` export | `SourceSync` |
-| `BusinessCardParser` | Turns OCR'd card lines into name, role, company, email and phone | `ContactEditorViewModel` |
+| `BusinessCardParser` | Turns OCR'd card lines into name, role, company, and every email address and phone number | `ContactEditorViewModel` |
 | `DateProvider` | "Today", injectable so tests can fix the date | everything time-based |
 
 ## Presentation
@@ -393,15 +428,3 @@ sequenceDiagram
     Repo-->>Other: new Snapshot
     Other-->>UI: new TodayState (contact no longer due)
 ```
-
-## Differences from the spec
-
-- **One phone number and one email address per contact.** The spec's data model and FR-073 call for any number of
-  each, with labels and an order. `ContactRecord`, `Contact`, `ContactInput`, `ImportedContact` and `ParsedCard`
-  each hold a single unlabelled `phone` and `email`, so:
-  - `SourceSync` matches duplicates and calendar attendees on that one value, and `fillMissing` keeps the existing
-    value instead of adding the imported one (FR-067). Email addresses already compare case-insensitively, but phone
-    numbers compare as exact text, not by digits.
-  - `BusinessCardParser` returns only the first phone number and email address it finds (FR-026).
-  - `ProfileViewModel` emits one `phone` and `email` and one "Phone" and "Email" fact, so there is nothing to choose
-    between for the quick actions (FR-038).

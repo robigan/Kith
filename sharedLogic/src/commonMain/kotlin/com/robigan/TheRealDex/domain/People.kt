@@ -28,15 +28,14 @@ object People {
     fun matchesQuery(s: ContactSummary, query: String, noteMatches: Set<String>): Boolean {
         if (query.isBlank()) return true
         val c = s.contact
-        return s.contact.id in noteMatches || listOfNotNull(
+        return s.contact.id in noteMatches || (listOfNotNull(
             c.name,
             c.role,
             c.company,
             c.location,
             c.relationship,
             c.howWeMet,
-            c.email
-        )
+        ) + c.emailAddresses.map { it.address })
             .any { it.contains(query.trim(), ignoreCase = true) }
     }
 

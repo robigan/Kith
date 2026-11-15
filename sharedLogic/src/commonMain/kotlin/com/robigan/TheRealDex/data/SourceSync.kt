@@ -5,8 +5,10 @@ import com.robigan.TheRealDex.db.DexDatabase
 import com.robigan.TheRealDex.db.InteractionRecord
 import com.robigan.TheRealDex.domain.DateProvider
 import com.robigan.TheRealDex.domain.LinkedInCsv
+import com.robigan.TheRealDex.model.EmailAddress
 import com.robigan.TheRealDex.model.InteractionOrigin
 import com.robigan.TheRealDex.model.InteractionType
+import com.robigan.TheRealDex.model.PhoneNumber
 import com.robigan.TheRealDex.model.SignalType
 import com.robigan.TheRealDex.model.SourceProvider
 import com.robigan.TheRealDex.model.Tint
@@ -18,9 +20,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * Merges data from connected sources into contacts (FR-060…FR-066). Platform code reads the device APIs
+ * Merges data from connected sources into contacts (FR-060…FR-067). Platform code reads the device APIs
  * (Contacts, EventKit, a LinkedIn export file) and hands plain values to these functions.
- * Matching order: same source ID → email → phone → exact name. Existing values the user entered are never overwritten.
+ * Matching order: same source ID → any email address (ignoring case) → any phone number (same digits) → exact name.
+ * Existing values the user entered are never overwritten; new phone numbers and email addresses are added.
  */
 class SourceSync(
     private val repository: DexRepository,
@@ -34,28 +37,29 @@ class SourceSync(
         var updated = 0
         db.transaction {
             contacts.filter { it.name.isNotBlank() }.forEach { imported ->
-                val existing =
-                    match(SourceProvider.CONTACTS, imported.externalId, imported.email, imported.phone, imported.name)
+                val existing = match(
+                    SourceProvider.CONTACTS,
+                    imported.externalId,
+                    imported.emailAddresses.map { it.address },
+                    imported.phoneNumbers.map { it.number },
+                    imported.name
+                )
                 val id = if (existing == null) {
                     created++
-                    insertContact(
-                        imported.name,
-                        imported.role,
-                        imported.company,
-                        imported.email,
-                        imported.phone
-                    ).also { id ->
+                    insertContact(imported.name, imported.role, imported.company).also { id ->
                         if (imported.birthdayMonth > 0 && imported.birthdayDay > 0) setBirthday(id, imported)
                     }
                 } else {
                     updated++
-                    fillMissing(existing, imported.role, imported.company, imported.email, imported.phone)
+                    fillMissing(existing, imported.role, imported.company)
                     if (existing.birthdayMonth == null && imported.birthdayMonth > 0 && imported.birthdayDay > 0) setBirthday(
                         existing.id,
                         imported
                     )
                     existing.id
                 }
+                repository.addPhoneNumbersTx(id, imported.phoneNumbers)
+                repository.addEmailAddressesTx(id, imported.emailAddresses)
                 db.sourceQueries.upsertContactSource(
                     id,
                     SourceProvider.CONTACTS.name,
@@ -81,7 +85,7 @@ class SourceSync(
         db.transaction {
             events.filter { it.startEpochMillis <= now }.forEach { event ->
                 val people = event.attendees.mapNotNull { a ->
-                    match(SourceProvider.CALENDAR, null, a.email, null, a.name ?: "")
+                    match(SourceProvider.CALENDAR, null, listOfNotNull(a.email), emptyList(), a.name ?: "")
                 }.distinctBy { it.id }
                 if (people.isEmpty()) return@forEach
                 val date = Instant.fromEpochMilliseconds(event.startEpochMillis).toLocalDateTime(tz).date.toDb()
@@ -148,14 +152,16 @@ class SourceSync(
         val today = dates.today()
         db.transaction {
             connections.forEach { conn ->
-                val existing = match(SourceProvider.LINKEDIN, conn.url, conn.email, null, conn.name)
+                val emails = listOfNotNull(conn.email).map { EmailAddress(LINKEDIN_EMAIL_LABEL, it) }
+                val existing = match(SourceProvider.LINKEDIN, conn.url, listOfNotNull(conn.email), emptyList(), conn.name)
                 if (existing == null) {
                     created++
-                    val id = insertContact(conn.name, conn.position, conn.company, conn.email, null)
+                    val id = insertContact(conn.name, conn.position, conn.company)
+                    repository.addEmailAddressesTx(id, emails)
                     if (conn.connectedOn != null) {
                         db.contactQueries.update(
                             conn.name, conn.position, conn.company, null, null, "Connected on LinkedIn",
-                            conn.connectedOn.toDb(), null, null, null, null, null, conn.email, null, null, id,
+                            conn.connectedOn.toDb(), null, null, null, null, null, null, id,
                         )
                     }
                     db.sourceQueries.upsertContactSource(
@@ -189,8 +195,9 @@ class SourceSync(
                     )
                     if (added) signals++
                 } else {
-                    fillMissing(existing, conn.position, conn.company, conn.email, null)
+                    fillMissing(existing, conn.position, conn.company)
                 }
+                repository.addEmailAddressesTx(existing.id, emails)
                 db.sourceQueries.upsertContactSource(
                     existing.id,
                     SourceProvider.LINKEDIN.name,
@@ -217,8 +224,8 @@ class SourceSync(
     private fun match(
         provider: SourceProvider,
         externalId: String?,
-        email: String?,
-        phone: String?,
+        emails: List<String>,
+        phones: List<String>,
         name: String
     ): ContactRecord? {
         externalId?.let { ext ->
@@ -226,14 +233,16 @@ class SourceSync(
                 db.contactQueries.selectById(link.contactId).executeAsOneOrNull()?.let { return it }
             }
         }
-        email?.takeIf { it.isNotBlank() }
-            ?.let { e -> db.contactQueries.selectByEmail(e).executeAsOneOrNull()?.let { return it } }
-        phone?.takeIf { it.isNotBlank() }
-            ?.let { p -> db.contactQueries.selectByPhone(p).executeAsOneOrNull()?.let { return it } }
+        emails.map { it.trim() }.filter { it.isNotEmpty() }.forEach { e ->
+            db.contactQueries.selectByEmail(e).executeAsOneOrNull()?.let { return it }
+        }
+        phones.map { PhoneNumber.digitsOf(it) }.filter { it.isNotEmpty() }.forEach { digits ->
+            db.contactQueries.selectByPhoneDigits(digits).executeAsOneOrNull()?.let { return it }
+        }
         return name.takeIf { it.isNotBlank() }?.let { db.contactQueries.selectByName(it.trim()).executeAsOneOrNull() }
     }
 
-    private fun insertContact(name: String, role: String?, company: String?, email: String?, phone: String?): String {
+    private fun insertContact(name: String, role: String?, company: String?): String {
         val id = repository.newId()
         db.contactQueries.insert(
             ContactRecord(
@@ -250,8 +259,6 @@ class SourceSync(
                 birthdayDay = null,
                 birthdayYear = null,
                 workHistory = null,
-                email = email,
-                phone = phone,
                 tint = Tint.forName(name).name,
                 starred = 0,
                 cadence = null,
@@ -262,7 +269,7 @@ class SourceSync(
         return id
     }
 
-    private fun fillMissing(c: ContactRecord, role: String?, company: String?, email: String?, phone: String?) {
+    private fun fillMissing(c: ContactRecord, role: String?, company: String?) {
         db.contactQueries.update(
             c.name,
             c.role ?: role,
@@ -276,8 +283,6 @@ class SourceSync(
             c.birthdayDay,
             c.birthdayYear,
             c.workHistory,
-            c.email ?: email,
-            c.phone ?: phone,
             c.cadence,
             c.id,
         )
@@ -298,10 +303,13 @@ class SourceSync(
             imported.birthdayDay.toLong(),
             imported.birthdayYear.takeIf { it > 0 }?.toLong(),
             c.workHistory,
-            c.email,
-            c.phone,
             c.cadence,
             c.id,
         )
+    }
+
+    private companion object {
+        /** LinkedIn's export doesn't say whether an address is personal or work. */
+        const val LINKEDIN_EMAIL_LABEL = "other"
     }
 }

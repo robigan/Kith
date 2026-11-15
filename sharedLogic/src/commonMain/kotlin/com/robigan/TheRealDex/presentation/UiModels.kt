@@ -101,7 +101,14 @@ data class TimelineEntry(
     val needsNote: Boolean,
 )
 
-data class Fact(val label: String, val value: String)
+/** A labelled line in the profile's About tab. [url] makes it tappable: a phone number calls, an address emails. */
+data class Fact(val label: String, val value: String, val url: String? = null)
+
+/**
+ * One phone number or email address a quick action can use, such as "mobile · +44 7700 900123". The view opens [url]
+ * directly when a quick action has one option and offers a menu when it has several (FR-038).
+ */
+data class ContactMethodOption(val title: String, val url: String)
 
 data class FollowUpRow(val id: String, val text: String, val isDone: Boolean)
 
@@ -113,8 +120,9 @@ data class ProfileState(
     val subtitle: String,
     val chips: List<String>,
     val starred: Boolean,
-    val phone: String?,
-    val email: String?,
+    val messageOptions: List<ContactMethodOption>,
+    val callOptions: List<ContactMethodOption>,
+    val emailOptions: List<ContactMethodOption>,
     val keepInTouch: KeepInTouchCard,
     val timeline: List<TimelineEntry>,
     val facts: List<Fact>,
@@ -130,8 +138,9 @@ data class ProfileState(
             subtitle = "",
             chips = emptyList(),
             starred = false,
-            phone = null,
-            email = null,
+            messageOptions = emptyList(),
+            callOptions = emptyList(),
+            emailOptions = emptyList(),
             keepInTouch = KeepInTouchCard(null, "", null, "", "", false, 0.0, ""),
             timeline = emptyList(),
             facts = emptyList(),

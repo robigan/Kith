@@ -46,6 +46,10 @@ sqldelight {
     databases {
         register("DexDatabase") {
             packageName.set("com.robigan.TheRealDex.db")
+            // 3.35 for ALTER TABLE … DROP COLUMN in migrations; the iOS versions the app supports ship newer SQLite.
+            dialect(libs.sqldelight.sqliteDialect)
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
+            verifyMigrations.set(true)
         }
     }
 }

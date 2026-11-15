@@ -12,10 +12,12 @@ import com.robigan.TheRealDex.domain.DateProvider
 import com.robigan.TheRealDex.model.Cadence
 import com.robigan.TheRealDex.model.Contact
 import com.robigan.TheRealDex.model.ContactSummary
+import com.robigan.TheRealDex.model.EmailAddress
 import com.robigan.TheRealDex.model.Interaction
 import com.robigan.TheRealDex.model.InteractionOrigin
 import com.robigan.TheRealDex.model.InteractionType
 import com.robigan.TheRealDex.model.PeopleGroup
+import com.robigan.TheRealDex.model.PhoneNumber
 import com.robigan.TheRealDex.model.SignalType
 import com.robigan.TheRealDex.model.SmartView
 import com.robigan.TheRealDex.model.SourceProvider
@@ -44,7 +46,15 @@ class DexRepository(
     // region Reading
 
     fun snapshot(): Flow<Snapshot> {
-        val contacts = db.contactQueries.selectAll().asFlow().mapToList(io)
+        val contacts = combine(
+            db.contactQueries.selectAll().asFlow().mapToList(io),
+            db.contactQueries.selectAllPhoneNumbers().asFlow().mapToList(io),
+            db.contactQueries.selectAllEmailAddresses().asFlow().mapToList(io),
+        ) { rows, phones, emails ->
+            val phonesBy = phones.groupBy { it.contactId }
+            val emailsBy = emails.groupBy { it.contactId }
+            rows.map { it.toModel(phonesBy[it.id].orEmpty(), emailsBy[it.id].orEmpty()) }
+        }
         val tags = db.contactQueries.selectAllTags().asFlow().mapToList(io)
         val gifts = db.contactQueries.selectAllGifts().asFlow().mapToList(io)
         val groups = combine(
@@ -75,8 +85,7 @@ class DexRepository(
                 gr.forEach { group -> group.memberIds.forEach { groupsBy.getOrPut(it) { mutableListOf() }.add(group) } }
                 val lastBy = l.associate { it.contactId to it.lastDate.toDate() }
                 val sourcesBy = s.groupBy({ it.contactId }, { SourceProvider.fromName(it.provider) })
-                val list = c.map { row ->
-                    val contact = row.toModel()
+                val list = c.map { contact ->
                     val contactGroups = groupsBy[contact.id].orEmpty()
                     val cadence = Cadences.effective(contact, contactGroups)
                     val lastDate = lastBy[contact.id]
@@ -98,8 +107,11 @@ class DexRepository(
         }
     }
 
-    fun contact(id: String): Flow<Contact?> =
-        db.contactQueries.selectById(id).asFlow().mapToOneOrNull(io).map { it?.toModel() }
+    fun contact(id: String): Flow<Contact?> = combine(
+        db.contactQueries.selectById(id).asFlow().mapToOneOrNull(io),
+        db.contactQueries.selectPhoneNumbers(id).asFlow().mapToList(io),
+        db.contactQueries.selectEmailAddresses(id).asFlow().mapToList(io),
+    ) { row, phones, emails -> row?.toModel(phones, emails) }
 
     fun interactionsFor(contactId: String): Flow<List<Interaction>> =
         db.interactionQueries.selectForContact(contactId).asFlow().mapToList(io)
@@ -143,11 +155,20 @@ class DexRepository(
     }
 
     suspend fun allContacts(): List<Contact> = withContext(io) {
-        db.contactQueries.selectAll().executeAsList().map { it.toModel() }
+        val phonesBy = db.contactQueries.selectAllPhoneNumbers().executeAsList().groupBy { it.contactId }
+        val emailsBy = db.contactQueries.selectAllEmailAddresses().executeAsList().groupBy { it.contactId }
+        db.contactQueries.selectAll().executeAsList()
+            .map { it.toModel(phonesBy[it.id].orEmpty(), emailsBy[it.id].orEmpty()) }
     }
 
+    /** One contact with its phone numbers and email addresses, read inside the caller's transaction. */
+    private fun contactTx(id: String): Contact? = db.contactQueries.selectById(id).executeAsOneOrNull()?.toModel(
+        db.contactQueries.selectPhoneNumbers(id).executeAsList(),
+        db.contactQueries.selectEmailAddresses(id).executeAsList(),
+    )
+
     suspend fun contactInput(id: String): ContactInput? = withContext(io) {
-        val c = db.contactQueries.selectById(id).executeAsOneOrNull()?.toModel() ?: return@withContext null
+        val c = contactTx(id) ?: return@withContext null
         ContactInput(
             name = c.name,
             role = c.role.orEmpty(),
@@ -161,8 +182,8 @@ class DexRepository(
             birthdayDay = c.birthday?.day ?: 0,
             birthdayYear = c.birthday?.year ?: 0,
             workHistory = c.workHistory.orEmpty(),
-            email = c.email.orEmpty(),
-            phone = c.phone.orEmpty(),
+            phoneNumbers = c.phoneNumbers,
+            emailAddresses = c.emailAddresses,
             cadence = c.cadence,
             tags = db.contactQueries.selectTags(id).executeAsList(),
             giftIdeas = db.contactQueries.selectGifts(id).executeAsList().map { it.text },
@@ -194,8 +215,6 @@ class DexRepository(
                     birthdayDay = null,
                     birthdayYear = null,
                     workHistory = null,
-                    email = null,
-                    phone = null,
                     tint = Tint.forName(input.name).name,
                     starred = input.starred.toDb(),
                     cadence = null,
@@ -228,8 +247,6 @@ class DexRepository(
             birthdayDay = if (hasBirthday) input.birthdayDay.toLong() else null,
             birthdayYear = if (hasBirthday && input.birthdayYear > 0) input.birthdayYear.toLong() else null,
             workHistory = input.workHistory.orNull(),
-            email = input.email.orNull(),
-            phone = input.phone.orNull(),
             cadence = input.cadence?.code,
             id = id,
         )
@@ -243,6 +260,43 @@ class DexRepository(
         }
         db.groupQueries.deleteMembershipsOfContact(id)
         input.groupIds.forEach { db.groupQueries.insertMember(it, id) }
+        db.contactQueries.deletePhoneNumbers(id)
+        db.contactQueries.deleteEmailAddresses(id)
+        addPhoneNumbersTx(id, input.phoneNumbers)
+        addEmailAddressesTx(id, input.emailAddresses)
+    }
+
+    /**
+     * Appends phone numbers after the contact's existing ones, skipping blanks and numbers it already has (same
+     * digits). A blank label becomes [PhoneNumber.DEFAULT_LABEL].
+     */
+    internal fun addPhoneNumbersTx(contactId: String, numbers: List<PhoneNumber>) {
+        val existing = db.contactQueries.selectPhoneNumbers(contactId).executeAsList()
+        val seen = existing.map { it.digits }.toMutableSet()
+        var position = (existing.maxOfOrNull { it.position } ?: -1) + 1
+        numbers.forEach { phone ->
+            val number = phone.number.trim()
+            val digits = PhoneNumber.digitsOf(number)
+            if (digits.isEmpty() || !seen.add(digits)) return@forEach
+            val label = phone.label.trim().ifEmpty { PhoneNumber.DEFAULT_LABEL }
+            db.contactQueries.insertPhoneNumber(contactId, position++, label, number, digits)
+        }
+    }
+
+    /**
+     * Appends email addresses after the contact's existing ones, skipping blanks and addresses it already has
+     * (ignoring case). A blank label becomes [EmailAddress.DEFAULT_LABEL].
+     */
+    internal fun addEmailAddressesTx(contactId: String, addresses: List<EmailAddress>) {
+        val existing = db.contactQueries.selectEmailAddresses(contactId).executeAsList()
+        val seen = existing.map { it.address.lowercase() }.toMutableSet()
+        var position = (existing.maxOfOrNull { it.position } ?: -1) + 1
+        addresses.forEach { email ->
+            val address = email.address.trim()
+            if (address.isEmpty() || !seen.add(address.lowercase())) return@forEach
+            val label = email.label.trim().ifEmpty { EmailAddress.DEFAULT_LABEL }
+            db.contactQueries.insertEmailAddress(contactId, position++, label, address)
+        }
     }
 
     suspend fun addImportantDate(contactId: String, label: String, month: Int, day: Int, year: Int?): Unit =
@@ -255,6 +309,8 @@ class DexRepository(
             db.contactQueries.deleteTags(id)
             db.contactQueries.deleteGifts(id)
             db.contactQueries.deleteDates(id)
+            db.contactQueries.deletePhoneNumbers(id)
+            db.contactQueries.deleteEmailAddresses(id)
             db.groupQueries.deleteMembershipsOfContact(id)
             db.interactionQueries.deleteParticipationsOfContact(id)
             db.interactionQueries.deleteOrphans()
@@ -335,7 +391,7 @@ class DexRepository(
     }
 
     private fun applyNextReminder(contactId: String, date: LocalDate, next: Cadence) {
-        val contact = db.contactQueries.selectById(contactId).executeAsOneOrNull()?.toModel() ?: return
+        val contact = contactTx(contactId) ?: return
         val groups =
             db.groupQueries.selectAllMembers().executeAsList().filter { it.contactId == contactId }.map { it.groupId }
                 .toSet()

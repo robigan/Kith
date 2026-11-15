@@ -2,10 +2,13 @@ package com.robigan.TheRealDex
 
 import com.robigan.TheRealDex.data.ContactInput
 import com.robigan.TheRealDex.data.ImportedAttendee
+import com.robigan.TheRealDex.data.ImportedContact
 import com.robigan.TheRealDex.data.ImportedEvent
 import com.robigan.TheRealDex.data.LogInput
 import com.robigan.TheRealDex.model.Cadence
+import com.robigan.TheRealDex.model.EmailAddress
 import com.robigan.TheRealDex.model.InteractionType
+import com.robigan.TheRealDex.model.PhoneNumber
 import com.robigan.TheRealDex.model.SignalType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -89,7 +92,7 @@ class RepositoryTest {
     @Test
     fun unnotedCalendarMeetingsDoNotResetCadenceUntilNoted() = runTest {
         val env = TestEnv()
-        val id = env.repo.createContact(ContactInput("Priya Nair", email = "priya@fernwood.example", cadence = Cadence.MONTHLY))
+        val id = env.repo.createContact(ContactInput("Priya Nair", emailAddresses = listOf(EmailAddress("work", "priya@fernwood.example")), cadence = Cadence.MONTHLY))
         env.repo.logInteraction(env.log(id, LocalDate(2026, 9, 28)))
         val meeting = LocalDate(2026, 11, 6)
         env.sync.importCalendarEvents(
@@ -131,15 +134,59 @@ class RepositoryTest {
     @Test
     fun contactImportMergesByEmail() = runTest {
         val env = TestEnv()
-        val id = env.repo.createContact(ContactInput("Priya", email = "priya@fernwood.example"))
+        val id = env.repo.createContact(ContactInput("Priya", emailAddresses = listOf(EmailAddress("work", "priya@fernwood.example"))))
         val result = env.sync.importContacts(
-            listOf(com.robigan.TheRealDex.data.ImportedContact("cn-1", "Priya Nair", "priya@fernwood.example", "+44 7700 900123", "Fernwood", "Product Lead", 2, 14, 0))
+            listOf(
+                ImportedContact(
+                    "cn-1", "Priya Nair",
+                    listOf(PhoneNumber("mobile", "+44 7700 900123")),
+                    listOf(EmailAddress("home", "priya.nair@example.com"), EmailAddress("work", "Priya@Fernwood.example")),
+                    "Fernwood", "Product Lead", 2, 14, 0,
+                )
+            )
         )
         assertEquals(0, result.created)
         val s = env.summary(id)
         assertEquals("Priya", s.contact.name)
         assertEquals("Fernwood", s.contact.company)
         assertEquals(14, s.contact.birthday?.day)
+        // The work address is already there (ignoring case); the home address and the phone number are added.
+        assertEquals(
+            listOf(EmailAddress("work", "priya@fernwood.example"), EmailAddress("home", "priya.nair@example.com")),
+            s.contact.emailAddresses,
+        )
+        assertEquals(listOf(PhoneNumber("mobile", "+44 7700 900123")), s.contact.phoneNumbers)
+    }
+
+    @Test
+    fun contactImportMatchesAnyPhoneNumberByDigits() = runTest {
+        val env = TestEnv()
+        val id = env.repo.createContact(
+            ContactInput("Sam", phoneNumbers = listOf(PhoneNumber("home", "020 7946 0000"), PhoneNumber("mobile", "+44 (7700) 900-777")))
+        )
+        val result = env.sync.importContacts(
+            listOf(ImportedContact("cn-2", "Sam Whitfield", listOf(PhoneNumber("iPhone", "+44 7700 900777")), emptyList(), null, null, 0, 0, 0))
+        )
+        assertEquals(0, result.created)
+        assertEquals(listOf("020 7946 0000", "+44 (7700) 900-777"), env.summary(id).contact.phoneNumbers.map { it.number })
+    }
+
+    @Test
+    fun savingKeepsPhoneNumbersAndEmailAddressesInOrder() = runTest {
+        val env = TestEnv()
+        val phones = listOf(PhoneNumber("work", "+44 20 7946 0958"), PhoneNumber("", "07700 900123"), PhoneNumber("home", "  "))
+        val emails = listOf(EmailAddress("Assistant", "pa@fernwood.example"), EmailAddress("work", "priya@fernwood.example"))
+        val id = env.repo.createContact(ContactInput("Priya Nair", phoneNumbers = phones, emailAddresses = emails))
+
+        val saved = env.repo.contactInput(id)!!
+        // Blank numbers are dropped and a blank label gets the default.
+        assertEquals(listOf(PhoneNumber("work", "+44 20 7946 0958"), PhoneNumber("mobile", "07700 900123")), saved.phoneNumbers)
+        assertEquals(emails, saved.emailAddresses)
+
+        env.repo.updateContact(id, saved.copy(phoneNumbers = saved.phoneNumbers.reversed(), emailAddresses = emptyList()))
+        val updated = env.summary(id).contact
+        assertEquals(listOf("07700 900123", "+44 20 7946 0958"), updated.phoneNumbers.map { it.number })
+        assertTrue(updated.emailAddresses.isEmpty())
     }
 
     @Test

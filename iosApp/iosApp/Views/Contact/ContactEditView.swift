@@ -1,7 +1,7 @@
 import SwiftUI
 import SharedLogic
 
-/// Add / edit contact (FR-070…FR-072).
+/// Add / edit contact (FR-070…FR-073, UI-073).
 struct ContactEditView: View {
     let request: EditorRequest
     @State private var screen = Screen(Dex.shared.editor()) { $0.groups }
@@ -43,12 +43,37 @@ struct ContactEditView: View {
                         .textInputAutocapitalization(.never)
                 }
 
-                Section("Contact") {
-                    TextField("Email", text: $form.email)
-                        .textContentType(.emailAddress)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                    TextField("Phone", text: $form.phone).textContentType(.telephoneNumber).keyboardType(.phonePad)
+                Section("Phone") {
+                    ForEach($form.phones) { $phone in
+                        HStack {
+                            LabelPicker(label: $phone.label, presets: PhoneNumber.companion.LABELS)
+                            TextField("Phone", text: $phone.value)
+                                .textContentType(.telephoneNumber)
+                                .keyboardType(.phonePad)
+                        }
+                    }
+                    .onDelete { form.phones.remove(atOffsets: $0) }
+                    .onMove { form.phones.move(fromOffsets: $0, toOffset: $1) }
+                    Button {
+                        form.phones.append(ContactForm.Entry(label: PhoneNumber.companion.DEFAULT_LABEL, value: ""))
+                    } label: { Label("Add phone", systemImage: "plus") }
+                }
+
+                Section("Email") {
+                    ForEach($form.emails) { $email in
+                        HStack {
+                            LabelPicker(label: $email.label, presets: EmailAddress.companion.LABELS)
+                            TextField("Email", text: $email.value)
+                                .textContentType(.emailAddress)
+                                .keyboardType(.emailAddress)
+                                .textInputAutocapitalization(.never)
+                        }
+                    }
+                    .onDelete { form.emails.remove(atOffsets: $0) }
+                    .onMove { form.emails.move(fromOffsets: $0, toOffset: $1) }
+                    Button {
+                        form.emails.append(ContactForm.Entry(label: EmailAddress.companion.DEFAULT_LABEL, value: ""))
+                    } label: { Label("Add email", systemImage: "plus") }
                 }
 
                 Section("How we met") {
@@ -132,9 +157,48 @@ struct ContactEditView: View {
     }
 }
 
+/// A phone number or email label: one of the presets, or the user's own typed into an alert.
+private struct LabelPicker: View {
+    @Binding var label: String
+    let presets: [String]
+    @State private var customizing = false
+    @State private var custom = ""
+
+    var body: some View {
+        Menu {
+            ForEach(presets, id: \.self) { preset in
+                Button(preset) { label = preset }
+            }
+            Button("Custom…") {
+                custom = presets.contains(label) ? "" : label
+                customizing = true
+            }
+        } label: {
+            HStack(spacing: 2) {
+                Text(label)
+                Image(systemName: "chevron.up.chevron.down").font(.caption2)
+            }
+            .foregroundStyle(Palette.accent)
+        }
+        .buttonStyle(.borderless)
+        .fixedSize()
+        .accessibilityLabel("Label, \(label)")
+        .alert("Custom label", isPresented: $customizing) {
+            TextField("Label", text: $custom)
+            Button("Cancel", role: .cancel) {}
+            Button("Done") {
+                let trimmed = custom.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty { label = trimmed }
+            }
+        }
+    }
+}
+
 /// Swift-side form state, converted to the shared `ContactInput` on save.
 struct ContactForm {
     struct Gift: Identifiable { let id = UUID(); var text: String }
+    /// One phone number or email address row.
+    struct Entry: Identifiable { let id = UUID(); var label: String; var value: String }
 
     var name = ""
     var role = ""
@@ -149,8 +213,8 @@ struct ContactForm {
     var birthday = Date()
     var birthdayYearKnown = false
     var workHistory = ""
-    var email = ""
-    var phone = ""
+    var phones: [Entry] = []
+    var emails: [Entry] = []
     var cadence: Cadence?
     var tags = ""
     var gifts: [Gift] = []
@@ -178,8 +242,8 @@ struct ContactForm {
             birthday = Calendar.current.date(from: DateComponents(year: year, month: Int(input.birthdayMonth), day: Int(input.birthdayDay))) ?? Date()
         }
         workHistory = input.workHistory
-        email = input.email
-        phone = input.phone
+        phones = input.phoneNumbers.map { Entry(label: $0.label, value: $0.number) }
+        emails = input.emailAddresses.map { Entry(label: $0.label, value: $0.address) }
         cadence = input.cadence
         tags = input.tags.joined(separator: ", ")
         gifts = input.giftIdeas.map { Gift(text: $0) }
@@ -202,8 +266,8 @@ struct ContactForm {
             birthdayDay: hasBirthday ? Int32(parts.day ?? 0) : 0,
             birthdayYear: hasBirthday && birthdayYearKnown ? Int32(parts.year ?? 0) : 0,
             workHistory: workHistory,
-            email: email,
-            phone: phone,
+            phoneNumbers: phones.map { PhoneNumber(label: $0.label, number: $0.value) },
+            emailAddresses: emails.map { EmailAddress(label: $0.label, address: $0.value) },
             cadence: cadence,
             tags: tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
             giftIdeas: gifts.map(\.text),

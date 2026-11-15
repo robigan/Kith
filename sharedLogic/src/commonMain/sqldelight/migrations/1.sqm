@@ -1,0 +1,36 @@
+-- Version 1 → 2: a contact can have several labelled phone numbers and email addresses. The single phone and email
+-- columns move into their own tables with the label "other", since version 1 didn't record one.
+
+CREATE TABLE PhoneNumberRecord (
+    contactId TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    number TEXT NOT NULL,
+    digits TEXT NOT NULL,
+    PRIMARY KEY (contactId, position)
+);
+
+CREATE TABLE EmailAddressRecord (
+    contactId TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    address TEXT NOT NULL,
+    PRIMARY KEY (contactId, position)
+);
+
+CREATE INDEX phone_digits ON PhoneNumberRecord(digits);
+CREATE INDEX email_address ON EmailAddressRecord(address COLLATE NOCASE);
+
+-- SQLite has no regex replace, so digits strips the punctuation phone numbers are written with. The app recomputes
+-- digits whenever a contact is saved.
+INSERT INTO PhoneNumberRecord(contactId, position, label, number, digits)
+SELECT id, 0, 'other', trim(phone),
+    replace(replace(replace(replace(replace(replace(replace(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '+', ''), '/', '')
+FROM ContactRecord WHERE trim(coalesce(phone, '')) != '';
+
+INSERT INTO EmailAddressRecord(contactId, position, label, address)
+SELECT id, 0, 'other', trim(email)
+FROM ContactRecord WHERE trim(coalesce(email, '')) != '';
+
+ALTER TABLE ContactRecord DROP COLUMN email;
+ALTER TABLE ContactRecord DROP COLUMN phone;

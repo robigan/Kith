@@ -4,8 +4,10 @@ import com.robigan.TheRealDex.db.ContactRecord
 import com.robigan.TheRealDex.db.InteractionRecord
 import com.robigan.TheRealDex.domain.DateProvider
 import com.robigan.TheRealDex.model.Cadence
+import com.robigan.TheRealDex.model.EmailAddress
 import com.robigan.TheRealDex.model.InteractionOrigin
 import com.robigan.TheRealDex.model.InteractionType
+import com.robigan.TheRealDex.model.PhoneNumber
 import com.robigan.TheRealDex.model.SignalType
 import com.robigan.TheRealDex.model.SourceProvider
 import com.robigan.TheRealDex.model.Tags
@@ -41,7 +43,8 @@ class SampleData(private val repository: DexRepository, private val dates: DateP
             birthday: LocalDate? = null,
             birthYear: Int? = null,
             workHistory: String? = null,
-            email: String? = null,
+            phoneNumbers: List<PhoneNumber> = emptyList(),
+            emailAddresses: List<EmailAddress> = emptyList(),
             starred: Boolean = false,
             cadence: Cadence? = null,
             tags: List<String> = emptyList(),
@@ -64,8 +67,6 @@ class SampleData(private val repository: DexRepository, private val dates: DateP
                     birthday?.day?.toLong(),
                     birthYear?.toLong(),
                     workHistory,
-                    email,
-                    null,
                     tint.name,
                     starred.toDb(),
                     cadence?.code,
@@ -74,6 +75,8 @@ class SampleData(private val repository: DexRepository, private val dates: DateP
                 )
             )
             tags.forEach { db.contactQueries.insertTag(id, it) }
+            repository.addPhoneNumbersTx(id, phoneNumbers)
+            repository.addEmailAddressesTx(id, emailAddresses)
             gifts.forEachIndexed { i, g -> db.contactQueries.insertGift(repository.newId(), id, g, i.toLong()) }
         }
 
@@ -119,7 +122,11 @@ class SampleData(private val repository: DexRepository, private val dates: DateP
                 family = "Partner Dev · sister Anika (moving to Sydney)",
                 birthday = LocalDate(2000, 2, 14),
                 workHistory = "Monzo · Deliveroo",
-                email = "priya@fernwood.example",
+                phoneNumbers = listOf(PhoneNumber("mobile", "+44 7700 900123")),
+                emailAddresses = listOf(
+                    EmailAddress("work", "priya@fernwood.example"),
+                    EmailAddress("home", "priya.nair@example.com"),
+                ),
                 starred = true,
                 tags = listOf(Tags.WORK),
                 gifts = listOf("Ottolenghi “Comfort”", "Bouldering day pass"),

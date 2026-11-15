@@ -3,10 +3,12 @@ package com.robigan.TheRealDex.presentation
 import com.robigan.TheRealDex.data.ContactInput
 import com.robigan.TheRealDex.data.DexRepository
 import com.robigan.TheRealDex.domain.BusinessCardParser
+import com.robigan.TheRealDex.model.EmailAddress
+import com.robigan.TheRealDex.model.PhoneNumber
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 
-/** Add / edit contact form and business-card prefill (FR-026, FR-070…FR-072). */
+/** Add / edit contact form and business-card prefill (FR-026, FR-070…FR-073). */
 class ContactEditorViewModel(private val repository: DexRepository) : ViewModel() {
     val groups: StateFlow<List<GroupOption>> = repository.snapshot().map { snap ->
         snap.groups.map { GroupOption(it.id, it.name) }
@@ -29,8 +31,13 @@ class ContactEditorViewModel(private val repository: DexRepository) : ViewModel(
             name = card.name,
             role = card.role.orEmpty(),
             company = card.company.orEmpty(),
-            email = card.email.orEmpty(),
-            phone = card.phone.orEmpty(),
+            phoneNumbers = card.phones.map { PhoneNumber(CARD_LABEL, it) },
+            emailAddresses = card.emails.map { EmailAddress(CARD_LABEL, it) },
         )
+    }
+
+    private companion object {
+        /** A business card's numbers and addresses are work ones. */
+        const val CARD_LABEL = "work"
     }
 }

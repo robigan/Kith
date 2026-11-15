@@ -1,7 +1,9 @@
 package com.robigan.TheRealDex.data
 
 import com.robigan.TheRealDex.model.Cadence
+import com.robigan.TheRealDex.model.EmailAddress
 import com.robigan.TheRealDex.model.InteractionType
+import com.robigan.TheRealDex.model.PhoneNumber
 
 /**
  * Editable contact fields, used by the Swift edit form. Dates are epoch days; 0 means "not set" for birthday parts
@@ -20,8 +22,9 @@ data class ContactInput(
     val birthdayDay: Int = 0,
     val birthdayYear: Int = 0,
     val workHistory: String = "",
-    val email: String = "",
-    val phone: String = "",
+    /** In the user's order. Blank numbers and addresses are dropped on save. */
+    val phoneNumbers: List<PhoneNumber> = emptyList(),
+    val emailAddresses: List<EmailAddress> = emptyList(),
     val cadence: Cadence? = null,
     val tags: List<String> = emptyList(),
     val giftIdeas: List<String> = emptyList(),
@@ -59,8 +62,8 @@ data class SmartViewInput(
 data class ImportedContact(
     val externalId: String,
     val name: String,
-    val email: String?,
-    val phone: String?,
+    val phoneNumbers: List<PhoneNumber>,
+    val emailAddresses: List<EmailAddress>,
     val company: String?,
     val role: String?,
     val birthdayMonth: Int,

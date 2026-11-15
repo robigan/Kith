@@ -1,15 +1,19 @@
 package com.robigan.TheRealDex.data
 
 import com.robigan.TheRealDex.db.ContactRecord
+import com.robigan.TheRealDex.db.EmailAddressRecord
 import com.robigan.TheRealDex.db.InteractionRecord
+import com.robigan.TheRealDex.db.PhoneNumberRecord
 import com.robigan.TheRealDex.db.SignalRecord
 import com.robigan.TheRealDex.db.SmartViewRecord
 import com.robigan.TheRealDex.model.Birthday
 import com.robigan.TheRealDex.model.Cadence
 import com.robigan.TheRealDex.model.Contact
+import com.robigan.TheRealDex.model.EmailAddress
 import com.robigan.TheRealDex.model.Interaction
 import com.robigan.TheRealDex.model.InteractionOrigin
 import com.robigan.TheRealDex.model.InteractionType
+import com.robigan.TheRealDex.model.PhoneNumber
 import com.robigan.TheRealDex.model.SignalType
 import com.robigan.TheRealDex.model.SmartView
 import com.robigan.TheRealDex.model.SmartViewFilter
@@ -22,7 +26,10 @@ internal fun Long.toDate(): LocalDate = LocalDate.fromEpochDays(this)
 internal fun LocalDate.toDb(): Long = toEpochDays()
 internal fun Boolean.toDb(): Long = if (this) 1L else 0L
 
-internal fun ContactRecord.toModel(): Contact = Contact(
+internal fun ContactRecord.toModel(
+    phoneNumbers: List<PhoneNumberRecord>,
+    emailAddresses: List<EmailAddressRecord>,
+): Contact = Contact(
     id = id,
     name = name,
     role = role,
@@ -36,14 +43,18 @@ internal fun ContactRecord.toModel(): Contact = Contact(
         Birthday(birthdayMonth.toInt(), birthdayDay.toInt(), birthdayYear?.toInt())
     } else null,
     workHistory = workHistory,
-    email = email,
-    phone = phone,
+    phoneNumbers = phoneNumbers.map { it.toModel() },
+    emailAddresses = emailAddresses.map { it.toModel() },
     tint = Tint.fromName(tint),
     starred = starred != 0L,
     cadence = Cadence.fromCode(cadence),
     dueOverride = dueOverride?.toDate(),
     createdOn = createdOn.toDate(),
 )
+
+internal fun PhoneNumberRecord.toModel(): PhoneNumber = PhoneNumber(label, number)
+
+internal fun EmailAddressRecord.toModel(): EmailAddress = EmailAddress(label, address)
 
 internal fun InteractionRecord.toModel(participants: List<String>): Interaction = Interaction(
     id = id,

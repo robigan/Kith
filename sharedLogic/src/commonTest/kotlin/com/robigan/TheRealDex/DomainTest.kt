@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 
 class DomainTest {
     private fun contact(name: String, id: String = name, cadence: Cadence? = null, role: String? = null, company: String? = null) = Contact(
-        id, name, role, company, null, null, null, null, null, null, null, null, null, Tint.SKY, false, cadence, null, DESIGN_TODAY,
+        id, name, role, company, null, null, null, null, null, null, null, emptyList(), emptyList(), Tint.SKY, false, cadence, null, DESIGN_TODAY,
     )
 
     @Test
@@ -119,12 +119,15 @@ class DomainTest {
     @Test
     fun parsesBusinessCard() {
         val card = BusinessCardParser.parse(
-            listOf("Brightline Ventures", "Ada Lindqvist", "Partner", "ada@brightline.example", "+44 20 7946 0958", "www.brightline.example")
+            listOf(
+                "Brightline Ventures", "Ada Lindqvist", "Partner", "ada@brightline.example", "+44 20 7946 0958",
+                "M +44 7700 900456 · T +44 20 7946 0958", "ADA@brightline.example", "ada.l@example.com", "www.brightline.example",
+            )
         )
         assertEquals("Ada Lindqvist", card.name)
         assertEquals("Partner", card.role)
         assertEquals("Brightline Ventures", card.company)
-        assertEquals("ada@brightline.example", card.email)
-        assertEquals("+44 20 7946 0958", card.phone)
+        assertEquals(listOf("ada@brightline.example", "ada.l@example.com"), card.emails)
+        assertEquals(listOf("+44 20 7946 0958", "+44 7700 900456"), card.phones)
     }
 }

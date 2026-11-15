@@ -63,6 +63,10 @@ class ScreenModelTest {
         assertEquals("Coffee with Priya Nair", state.timeline.first().title)
         assertTrue(state.timeline.first().needsNote)
         assertEquals("14 February", state.facts.first { it.label == "Birthday" }.value)
+        assertEquals(listOf("work · priya@fernwood.example", "home · priya.nair@example.com"), state.emailOptions.map { it.title })
+        assertEquals("tel:+447700900123", state.callOptions.single().url)
+        assertEquals("sms:+447700900123", state.messageOptions.single().url)
+        assertEquals("mailto:priya.nair@example.com", state.facts.first { it.label == "Email · home" }.url)
         vm.clear()
         Dispatchers.resetMain()
     }

@@ -7,7 +7,8 @@ by [iosTest](../iosTest/README.md)) rather than mocks, so they cover the SQL que
 | --- | --- |
 | `TestSupport.kt` | `TestEnv`, `FixedDates` and the `testDriver()` expectation |
 | `DomainTest.kt` | Cadence and due-date rules, date labels, leap-day birthdays, `NoteAnalyzer`, `LinkedInCsv`, `BusinessCardParser` |
-| `RepositoryTest.kt` | Logging, Next reminder, mark done and undo, snooze, group cadences, calendar meetings without notes, imports, deleting a contact |
+| `RepositoryTest.kt` | Logging, Next reminder, mark done and undo, snooze, group cadences, calendar meetings without notes, imports and duplicate matching, phone numbers and email addresses, deleting a contact |
+| `MigrationTest.kt` | Runs the `.sqm` migrations over rows written with an earlier schema |
 | `ViewModelTest.kt` | Today, Profile and Log interaction state built from the design's sample data |
 | `KoinGraphTest.kt` | Resolves every view model through the real Koin modules, including the ones that take ids |
 

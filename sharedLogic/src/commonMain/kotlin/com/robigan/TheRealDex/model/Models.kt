@@ -16,8 +16,8 @@ data class Contact(
     val family: String?,
     val birthday: Birthday?,
     val workHistory: String?,
-    val email: String?,
-    val phone: String?,
+    val phoneNumbers: List<PhoneNumber>,
+    val emailAddresses: List<EmailAddress>,
     val tint: Tint,
     val starred: Boolean,
     val cadence: Cadence?,
@@ -35,6 +35,30 @@ data class Contact(
             !company.isNullOrBlank() -> company
             else -> null
         }
+}
+
+/** A phone number with its label: "mobile", "work", or the user's own. */
+data class PhoneNumber(val label: String, val number: String) {
+    /** The number with everything but digits removed. Two numbers with the same digits are the same number. */
+    val digits: String get() = digitsOf(number)
+
+    /** The number as a `tel:`/`sms:` URL body: digits plus a leading "+". */
+    val dialable: String get() = (if (number.trim().startsWith("+")) "+" else "") + digits
+
+    companion object {
+        val LABELS = listOf("mobile", "home", "work", "other")
+        const val DEFAULT_LABEL = "mobile"
+
+        fun digitsOf(number: String): String = number.filter(Char::isDigit)
+    }
+}
+
+/** An email address with its label: "home", "work", or the user's own. Compared case-insensitively. */
+data class EmailAddress(val label: String, val address: String) {
+    companion object {
+        val LABELS = listOf("home", "work", "other")
+        const val DEFAULT_LABEL = "home"
+    }
 }
 
 fun initialsOf(name: String): String {

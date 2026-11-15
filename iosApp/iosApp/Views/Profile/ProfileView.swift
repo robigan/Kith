@@ -1,11 +1,10 @@
 import SwiftUI
 import SharedLogic
 
-/// Contact profile (UI-030…UI-037).
+/// Contact profile (UI-030…UI-038).
 struct ProfileView: View {
     @State private var screen: Screen<ProfileViewModel, ProfileState>
     @Environment(Router.self) private var router
-    @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: ProfileTab = .timeline
@@ -90,18 +89,13 @@ struct ProfileView: View {
 
     private var quickActions: some View {
         HStack(spacing: 10) {
-            QuickAction(title: "Message", symbol: "message.fill", enabled: state.phone != nil) { open("sms:", state.phone) }
-            QuickAction(title: "Call", symbol: "phone.fill", enabled: state.phone != nil) { open("tel:", state.phone) }
-            QuickAction(title: "Email", symbol: "envelope.fill", enabled: state.email != nil) { open("mailto:", state.email) }
+            ContactQuickAction(title: "Message", symbol: "message.fill", options: state.messageOptions)
+            ContactQuickAction(title: "Call", symbol: "phone.fill", options: state.callOptions)
+            ContactQuickAction(title: "Email", symbol: "envelope.fill", options: state.emailOptions)
             QuickAction(title: "Log", symbol: "square.and.pencil", enabled: true, prominent: true) {
                 router.logInteraction(with: [state.id])
             }
         }
-    }
-
-    private func open(_ scheme: String, _ value: String?) {
-        guard let value, let url = URL(string: scheme + value.filter { !$0.isWhitespace }) else { return }
-        openURL(url)
     }
 
     private var keepInTouch: some View {
@@ -206,7 +200,11 @@ struct ProfileView: View {
                 if index > 0 { Divider() }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(fact.label).font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                    Text(fact.value).foregroundStyle(Palette.ink).textSelection(.enabled)
+                    if let url = fact.url.flatMap(URL.init(string:)) {
+                        Link(fact.value, destination: url).foregroundStyle(Palette.accent)
+                    } else {
+                        Text(fact.value).foregroundStyle(Palette.ink).textSelection(.enabled)
+                    }
                 }
             }
         }
@@ -239,16 +237,57 @@ private struct QuickAction: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
-                Text(title).font(.caption.weight(.semibold))
-            }
-            .frame(maxWidth: .infinity, minHeight: 64)
-            .foregroundStyle(prominent ? Palette.onFill : Palette.accent)
-            .background(prominent ? Palette.accent : Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            QuickActionFace(title: title, symbol: symbol, prominent: prominent)
         }
         .buttonStyle(.pressable)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
+    }
+}
+
+/// Message, Call or Email: opens the only number or address directly, offers a menu when there are several
+/// (UI-038), and is disabled when there are none.
+private struct ContactQuickAction: View {
+    let title: String
+    let symbol: String
+    let options: [ContactMethodOption]
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if options.count > 1 {
+            Menu {
+                ForEach(options, id: \.url) { option in
+                    Button(option.title) { open(option) }
+                }
+            } label: {
+                QuickActionFace(title: title, symbol: symbol, prominent: false)
+            }
+            .buttonStyle(.pressable)
+        } else {
+            QuickAction(title: title, symbol: symbol, enabled: !options.isEmpty) {
+                options.first.map(open)
+            }
+        }
+    }
+
+    private func open(_ option: ContactMethodOption) {
+        guard let url = URL(string: option.url) else { return }
+        openURL(url)
+    }
+}
+
+private struct QuickActionFace: View {
+    let title: String
+    let symbol: String
+    let prominent: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+            Text(title).font(.caption.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .foregroundStyle(prominent ? Palette.onFill : Palette.accent)
+        .background(prominent ? Palette.accent : Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

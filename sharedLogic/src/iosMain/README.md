@@ -12,7 +12,8 @@ flowchart LR
 
 `NativeSqliteDriver` comes from SQLDelight's `native-driver` and links against the system SQLite, which is why the
 Xcode target passes `-lsqlite3` to the linker. It creates `dex.db` in the app's sandbox on first launch using the
-schema SQLDelight generates from the `.sq` files.
+schema SQLDelight generates from the `.sq` files, and on later launches runs any migrations the database is missing
+(see [Migrations](../commonMain/README.md#migrations)).
 
 This source set also produces the `SharedLogic` framework the iOS app imports (configured in
 `sharedLogic/build.gradle.kts`). SKIE runs as part of that build and adds the Swift-friendly wrappers described in

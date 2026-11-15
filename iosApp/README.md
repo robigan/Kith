@@ -172,7 +172,7 @@ flowchart LR
 
 | Service | What it does |
 | --- | --- |
-| `ContactsImporter` | Reads names, emails, phones, job and birthday from Contacts |
+| `ContactsImporter` | Reads names, every labelled email address and phone number, job and birthday from Contacts |
 | `CalendarImporter` | Reads past events with attendees from the last 90 days |
 | `Dictation` | On-device speech-to-text for the Log interaction note |
 | `ReminderScheduler` | Schedules a 9:00 notification on each contact's due date, up to 60 at a time, and only reschedules when the list changes |
@@ -194,10 +194,3 @@ Privacy strings for each permission are in `Info.plist`.
 
 Debug builds accept `-seedSampleData YES` (loads the design's sample people into an empty database) and
 `-initialTab people|groups`. Set them in the scheme's Run arguments or pass them to `simctl launch`.
-
-## Differences from the spec
-
-- **One phone number and one email address per contact.** The spec calls for any number of each, with labels
-  (UI-035, UI-038, UI-073). `ContactsImporter` passes on only the first phone number and email address from each
-  address-book card (FR-060), `ContactEditView` has a single Email and a single Phone field, the profile's quick
-  actions open that one value directly, and the About tab's phone and email facts can't be tapped.

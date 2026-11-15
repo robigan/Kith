@@ -17,7 +17,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import org.koin.core.annotation.InjectedParam
 
-/** Contact profile (FR-031…FR-034, UI-030…UI-037). */
+/** Contact profile (FR-031…FR-038, UI-030…UI-038). */
 class ProfileViewModel(
     @InjectedParam private val contactId: String,
     private val repository: DexRepository,
@@ -68,8 +68,9 @@ class ProfileViewModel(
             subtitle = listOfNotNull(c.roleLine ?: c.relationship, c.location).joinToString(" · "),
             chips = s.groups.map { it.name } + listOfNotNull(c.location),
             starred = c.starred,
-            phone = c.phone,
-            email = c.email,
+            messageOptions = c.phoneNumbers.map { ContactMethodOption("${it.label} · ${it.number}", "sms:${it.dialable}") },
+            callOptions = c.phoneNumbers.map { ContactMethodOption("${it.label} · ${it.number}", "tel:${it.dialable}") },
+            emailOptions = c.emailAddresses.map { ContactMethodOption("${it.label} · ${it.address}", "mailto:${it.address}") },
             keepInTouch = keepInTouch(s, interactions, today),
             timeline = interactions.map { i ->
                 TimelineEntry(
@@ -131,7 +132,7 @@ class ProfileViewModel(
     private fun facts(s: ContactSummary, importantDates: List<ImportantDate>): List<Fact> {
         val c = s.contact
         val metOn = c.metOn?.let { "${DateText.monthShort(it.month)} ${it.year}" }
-        return listOfNotNull(
+        val personal = listOfNotNull(
             c.relationship?.let { Fact("Relationship", it) },
             (c.howWeMet ?: metOn?.let { "Met $it" })?.let { Fact("How we met", it) },
             c.birthday?.let { Fact("Birthday", DateText.birthday(it.month, it.day, it.year)) },
@@ -139,9 +140,11 @@ class ProfileViewModel(
             s.giftIdeas.takeIf { it.isNotEmpty() }?.let { Fact("Gift ideas", it.joinToString(" · ")) },
             listOfNotNull(c.company, c.workHistory).takeIf { it.isNotEmpty() }
                 ?.let { Fact("Work history", it.joinToString(" · ")) },
-            c.email?.let { Fact("Email", it) },
-            c.phone?.let { Fact("Phone", it) },
-            s.tags.takeIf { it.isNotEmpty() }?.let { Fact("Tags", it.sorted().joinToString(", ")) },
-        ) + importantDates.map { Fact(it.label, DateText.birthday(it.month, it.day, it.year)) }
+        )
+        val phones = c.phoneNumbers.map { Fact("Phone · ${it.label}", it.number, "tel:${it.dialable}") }
+        val emails = c.emailAddresses.map { Fact("Email · ${it.label}", it.address, "mailto:${it.address}") }
+        val tags = listOfNotNull(s.tags.takeIf { it.isNotEmpty() }?.let { Fact("Tags", it.sorted().joinToString(", ")) })
+        val dates = importantDates.map { Fact(it.label, DateText.birthday(it.month, it.day, it.year)) }
+        return personal + phones + emails + tags + dates
     }
 }
